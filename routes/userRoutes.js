@@ -7,18 +7,27 @@ import {
     updateUserProfile, 
     updateUserPassword, 
     forgotPassword 
-} from "../controllers/users.js";
+} from "../controllers/usersController.js";
 import { isAuthenticated } from "../middlewares/auth.js";
+import { uploadImages } from "../middlewares/upload.js";
 
 /* Function imports */
 
 const userRouter = Router();
 
 userRouter.route('/').get((req, res)=>{
-    res.send('Working');
+    res.json({succes:true, data:'Backend is working fine.🚀'});
 })
 
-userRouter.route('/register').post(registerUser)
+userRouter.route('/register').post(
+    (req, res, next)=>{
+        req.uploadPath = '/assets/uploads/profiles'
+        req.fileType = 'image'
+        next()
+    },
+    uploadImages.single('profile_image'),
+    registerUser
+)
 userRouter.route('/verify').post(verifyUser)
 userRouter.route('/login').post(loginUser)
 userRouter.route('/logout').post(isAuthenticated, logoutUser)

@@ -6,24 +6,28 @@ REGISTER USER FLOW
     - make an entry in DB 
     - send code for email verification 
     - maintain the token and expiry
-    - send the response after removing password
+    - send the response wihtout password
     - then manage the rest verification and login in different controller/api endpoint......
  */
 
 import { MSG_ERROR, MSG_SUCCESS } from "../constants.js"
 import { User } from "../models/usersModel.js"
 import { ApiError } from "../utils/ApiError.js"
-import { asyncHandler } from "../utils/asyncHandler.js"
 import validator from "validator"
 import bcrypt from "bcrypt"
 import crypto from "crypto"
 import { ApiResponse } from "../utils/ApiResponse.js"
 import { sendEmail } from "../utils/sendEmail.js"
 import { AuthToken } from "../models/authTokensModel.js"
+import sharp from "sharp"
+import { putObject } from "../utils/s3.js"
+import fs, { read } from "fs"
+
+const env = process.env;
 
 const validateInput = function(field, value, required=false, makeLowerCase=false, trim=false, email=false){
     if(!email){
-        value = validator.escape(value)
+        // value = validator.escape(value)
         if(makeLowerCase){
             value = value.toLowerCase()
         }
@@ -42,6 +46,20 @@ const validateInput = function(field, value, required=false, makeLowerCase=false
     return value
 }
 
+const processImages = async(req) => {
+    if(req.file){
+        if(req.file.destination && req.file.filename){
+            const filePath = req.file.destination + '/' + req.file.filename
+            const bufferImage = await sharp(filePath)
+                .resize(256, 256)
+                .jpeg({quality: 90})
+                .toBuffer()
+            return bufferImage
+        }
+    }
+    return false
+}
+
 const registerUser = async(req, res)=> {
     let returnData = {'success': true, data: {}}
     if(req.body && Object.keys(req.body).length > 0) {
@@ -58,31 +76,59 @@ const registerUser = async(req, res)=> {
         if(!password || password.length < 6){
             throw new ApiError(`${MSG_ERROR.PASSWORD_LENGTH}`, 400)
         }
-        password = await bcrypt.hash(password, 10)
-
+        password = await bcrypt.hash(password, 9)
+        
         // existing user check
         let userExists = await User.findOne({
-            $or: [{username}, {email}, {deleted: false}]
+            $or: [{username}, {email}],
+            $and: [{deleted: false}]
         })
         if(userExists) {
-            throw new ApiError(`User ${MSG_ERROR.ALREADY_EXISTS}`, 409)
+            throw new ApiError(`${MSG_ERROR.USER_ALREADY_EXISTS}`, 409)
         }
-
+        
         // create user
         const user = await User.create({
             name,
-            username: username.toLowerCase(),
+            username,
             email,
             password
         })
         if(!user){
             throw new ApiError(`${MSG_ERROR.SERVER}`)
         }
-        const userDetails = await User.findById(user._id).select('-password')
+        let userDetails = await User.findById(user._id).select('-password')
 
-        sendEmailToUser(userDetails._id, email)
+        // profile image
+        if(req.file &&  Object.keys(req.file).length > 0){
+            const bufferImage = await processImages(req)
+            let key = `uploads/profiles/profile_${userDetails._id}_${Date.now()}_.jpg`
+            if(bufferImage){
+                const s3Url = await putObject(bufferImage, key, req.file.mimeType, req, userDetails)
+                if(s3Url){
+                    let urlKey = ''
+                    let ons3 = false;
+                    if(s3Url.includes('.com')){
+                        urlKey = s3Url.split('.com')[1]
+                        ons3 = true;
+                    } else if (s3Url.includes('9000/')){
+                        urlKey = s3Url.split('9000')[1]
+                    }
+                    if(urlKey){
+                        userDetails = await User.findByIdAndUpdate(
+                            userDetails._id,
+                            {profile: urlKey, on_s3: ons3},
+                            {new: true}
+                        )
+                        await fs.promises.unlink(req.file.path).catch(()=>{})
+                    }
+                }
+            }
+        }
+
+        let url_token = await sendEmailToUser(userDetails._id, email)
         
-        returnData.data = userDetails
+        returnData.data = { ...userDetails.toObject(), url_token}
         new ApiResponse(`User ${MSG_SUCCESS.CREATED}`, returnData)
         .send(req, res)
     }
@@ -100,7 +146,7 @@ const matchToken = async(userId, token, type)=>{
         if(type == 'verification'){
             if(user){
                 if(!await User.findByIdAndUpdate(userId, {deleted: true})){
-                    throw new ApiError(`${MSG_ERROR.SERVER} Please register again.`)
+                    throw new ApiError(`${MSG_ERROR.SERVER}`)
                 }
             }
             throw new ApiError(`${MSG_ERROR.REGISTER}`)
@@ -117,7 +163,7 @@ const matchToken = async(userId, token, type)=>{
             if(Date.now() > new Date(fetchToken.expiry).getTime()){
                 throw new ApiError(`${MSG_ERROR.EXPIRED}`)
             } else {
-                throw new ApiError(`Code ${MSG_ERROR.MATCH}`)
+                throw new ApiError(`Code ${MSG_ERROR.MATCH}`, 400)
             }
         }
     }
@@ -125,20 +171,29 @@ const matchToken = async(userId, token, type)=>{
 
 const verifyUser = async(req, res)=>{
     if(req.body && Object.keys(req.body).length > 0){
-        const { code, _id } = req.body
+        const { otp, url_token } = req.body
 
         // check for user first
-        const userId = _id
+        const userIdData = await AuthToken.findOne({
+            url_token,
+            used: false
+        })
+
+        if(!userIdData) {
+            throw new ApiError(`${MSG_ERROR.DOES_NOT_EXISTS}`)
+        }
+
+        const userId = userIdData.userId
         const user = await User.findOne({
             _id: userId, 
             deleted: false,
-        }).select('-password')
+        })
 
         if(!user) {
             throw new ApiError(`${MSG_ERROR.DOES_NOT_EXISTS}`)
         }
 
-        if(matchToken(userId, code, 'verification')){
+        if(matchToken(userId, otp, 'verification')){
             if(!await User.findByIdAndUpdate(userId, {verified: true})){
                 throw new ApiError(`${MSG_ERROR.SERVER}`)
             }
@@ -167,7 +222,7 @@ const loginUser = async(req, res)=>{
         })
 
         if(!existingUser){
-            throw new ApiError(`User ${MSG_ERROR.ALREADY_EXISTS}`)
+            throw new ApiError(`${MSG_ERROR.USER_ALREADY_EXISTS}`)
         }
         if(!existingUser.verified) {
             throw new ApiError(`User ${MSG_ERROR.NOT_VERIFIED}`)
@@ -222,27 +277,26 @@ const logoutUser = async(req, res)=>{
     }, {
         new: true
     })
-    const options = {
-        httpOnly: true,
-        secure: true
-    }
     new ApiResponse(`${MSG_SUCCESS.LOGGED_OUT}`, returnData, 200)
-    .clearCookies('accessToken', options)
-    .clearCookies('refreshToken', options)
+    .clearCookies('accessToken')
+    .clearCookies('refreshToken')
     .send(req, res)
 }
 
 const sendEmailToUser = async function(userId, email, type='verification'){
     let subject = ''
     let token = ''
+    let url_token = ''
     let html = ''
     if(type == 'verification'){
-        token = Math.floor(1000 + (Math.random()*9000))
-        html = `<div style="font-family:sans-seriftext-align:center;"><h2>Verify Your Email</h2><p>Your code is:</p><div style="font-size:32px;font-weight:bold;color:#1a73e8;">${twofa}</div><p>Valid for 10 minutes.</p></div>`;
+        token = Math.floor(1000 + (Math.random()*9999))
+        url_token = crypto.randomBytes(32).toString('hex')
+        html = `<div style="font-family:sans-seriftext-align:center;"><h2><a href="${env.FRONTEND_URL}verify/${url_token}">Verify Your Email<a></h2><p>Your code is:</p><div style="font-size:32px;font-weight:bold;color:#1a73e8;">${token}</div><p>Valid for 10 minutes.</p></div>`;
         subject = 'MODera Verification Code.'
     } else {
         token = crypto.randomBytes(32).toString('hex')
-        const resetLink = `http://localhost:9000/api/users/updateUserPassword?token=${token}&id=${userId}`;
+        url_token = crypto.randomBytes(32).toString('hex')
+        const resetLink = `http://localhost:4200/users/updateUserPassword?token=${token}&id=${url_token}`;
         html = `<div style="font-family:sans-serif;text-align:center;"><h2>Reset your MODera password.</h2><p>Click the link below to set a new password.</p><div style="font-size:16px;font-weight:bold;color:#1a73e8;"><a href="${resetLink}">Reset Password</a></div><p>Valid for 10 minutes.</p></div>`;
         subject = 'MODera Reset Password.'
     }
@@ -262,9 +316,10 @@ const sendEmailToUser = async function(userId, email, type='verification'){
         userId: userId,
         type,
         token,
+        url_token,
         expiry: tokenExpiry,
     })
-    return true
+    return url_token;
 }
 
 const updateUserProfile = async(req, res)=>{
@@ -281,13 +336,16 @@ const updateUserProfile = async(req, res)=>{
         }
         returnData.data = data
         if(sendEmailToUser(req.body.verifiedUser._id, value)){
+            await User.findByIdAndUpdate(req.body.verifiedUser._id, {
+                'verified': false
+            })
             new ApiResponse(`${MSG_SUCCESS.VERIFICATION_EMAIL}`, returnData, 200)
             .send(req, res)
         }
     } else {
         value = validateInput(field, value, true, true, true, false)
     }
-    const updatedUser = await User.findByIdAndUpdate(req.verifiedUser._id, {
+    const updatedUser = await User.findByIdAndUpdate(req.body.verifiedUser._id, {
         [field]: value
     }, {
         new : true
@@ -336,7 +394,7 @@ const updateUserPassword = async(req, res)=>{
                 password: hashedPassword
             }
         )
-        new ApiResponse(`${MSG_SUCCESS.USER_PASSWORD_UPDATE}`, returnData, 200)
+        new ApiResponse(`${MSG_SUCCESS.USER_PASSWORD_UPDATED}`, returnData, 200)
         .send(req, res)
     }
     throw new ApiError(`Password ${MSG_ERROR.MATCH}`, 400)
@@ -373,12 +431,23 @@ NOTES
     - ?. (optional chaining operator) => skips undefined or null fields or variables ==> do not gives error
     - .some => checks if any item matches the condition and breaks. (.every, .filter, .reduce, .map, .find, .includes)
     - { $or: [ { username: 'mohit' }, { email: 'mohit@example.com' } ] }
-    - | Code               | When to Use                                    |
-      | ------------------ | ---------------------------------------------- |
-      | `400 Bad Request`  | Missing or malformed fields                    |
-      | `401 Unauthorized` | Login required                                 |
-      | `403 Forbidden`    | Valid token but not enough rights              |
-      | `404 Not Found`    | Resource doesn’t exist                         |
-      | `409 Conflict`     | **Duplicate data** — e.g., existing user/email |
+    -   | Code               | When to Use                                    |
+        | ------------------ | ---------------------------------------------- |
+        | `400 Bad Request`  | Missing or malformed fields                    |
+        | `401 Unauthorized` | Login required                                 |
+        | `403 Forbidden`    | Valid token but not enough rights              |
+        | `404 Not Found`    | Resource doesn’t exist                         |
+        | `409 Conflict`     | **Duplicate data** — e.g., existing user/email |
 
+    - req.file contains these fileds
+        {
+            fieldname: 'profile_image',
+            originalname: 'images (1).jpg',
+            encoding: '7bit',
+            mimetype: 'image/jpeg',
+            destination: 'D:/1.WebDev2025/MODera/assets/uploads/profiles',
+            filename: '1752718362827_profile_image.jpg',
+            path: 'D:\\1.WebDev2025\\MODera\\assets\\uploads\\profiles\\1752718362827_profile_image.jpg',
+            size: 7829
+        }
 */

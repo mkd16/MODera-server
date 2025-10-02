@@ -25,9 +25,14 @@ const userSchema = mongoose.Schema(
         password: {
             type: String,
             required: [true, 'Password is required.'],
+            select: false
         },
         profile: {
             type: String
+        },
+        on_s3: {
+            type: Boolean,
+            default: false
         },
         verified: {
             type: Boolean,
