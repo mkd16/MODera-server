@@ -14,8 +14,8 @@ class ApiResponse {
         return this
     }
 
-    clearCookies(name, options={}){
-        this.cookiesToClear.push({name, options})
+    clearCookies(name){
+        this.cookiesToClear.push({name})
         return this;
     }
 
@@ -23,8 +23,8 @@ class ApiResponse {
         for(const {name, value, options} of this.cookies){
             res.cookie(name, value, options)
         }
-        for(const {name, options} of this.cookiesToClear){
-            res.clearCookie(name, options);
+        for(const {name} of this.cookiesToClear){
+            res.clearCookie(name);
         }
 
         logger.info(`[RESPONSE] ${this.statusCode} :: ${req.method} :: ${req.url} :: ${this.message}`)

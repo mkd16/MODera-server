@@ -1,7 +1,7 @@
 import { MSG_ERROR } from "../constants.js"
 import { logger } from "../utils/logger.js"
 
-export const errorHandler = function(err, req, res, next) {
+export const errorHandler = (err, req, res, next) => {
     try {
         logger.error(`[RESPONSE] ${err.statusCode} :: ${req.method} :: ${req.url} :: ${err.message}`)
     } catch (error) {
@@ -11,8 +11,7 @@ export const errorHandler = function(err, req, res, next) {
         success: false,
         message: err.message || MSG_ERROR.SERVER_ERROR,
         ...(process.env.IS_DEV && err.stack && {stack: err.stack})
-    })
-    
+    }) 
 }
 
 

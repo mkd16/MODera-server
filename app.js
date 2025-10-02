@@ -3,6 +3,7 @@ import { errorHandler } from "./middlewares/errorHandler.js"
 import morgan from "morgan"
 import { logger } from "./utils/logger.js"
 import helmet from "helmet"
+import cors from "cors"
 
 const app = express()
 
@@ -10,6 +11,12 @@ const app = express()
 app.use(helmet())
 app.use(express.json())
 app.use(express.urlencoded({extended: true}))
+
+const corsOptions = {
+    origin: 'http://localhost:4200',
+    credentials: true
+}
+app.use(cors(corsOptions))
 
 /* piping morgan with winston */
 app.use(morgan('combined', {

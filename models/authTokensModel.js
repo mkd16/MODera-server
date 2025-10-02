@@ -5,14 +5,16 @@ const authTokenSchema = mongoose.Schema(
         userId: {
             type: Schema.Types.ObjectId,
             ref: 'User',
-            required: [true, 'Select atlease 1 user.'],
-            trim: true
+            required: [true, 'Select atlease 1 user.']
         },
         type: {
             type: String,
             enum: ['verification', 'forgot_password', 'refresh_token'],
         },
         token: {
+            type: String,
+        },
+        url_token: {
             type: String,
         },
         expiry: {
