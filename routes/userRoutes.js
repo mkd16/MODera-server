@@ -3,6 +3,7 @@ import {
     registerUser, 
     verifyUser, 
     loginUser, 
+    checkLogin,
     logoutUser, 
     updateUserProfile, 
     updateUserPassword, 
@@ -30,6 +31,7 @@ userRouter.route('/register').post(
 )
 userRouter.route('/verify').post(verifyUser)
 userRouter.route('/login').post(loginUser)
+userRouter.route('/checkLogin').post(checkLogin)
 userRouter.route('/logout').post(isAuthenticated, logoutUser)
 userRouter.route('/updateProfile').post(isAuthenticated, updateUserProfile)
 userRouter.route('/updatePassword').post(isAuthenticated, updateUserPassword)

@@ -11,7 +11,7 @@ const isAuthenticated = async(req, res, next)=>{
         }
     
         const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
-        if(!decodedToken && !decodedToken._id) {
+        if(!decodedToken || !decodedToken._id) {
             throw new ApiError(`${MSG_ERROR.UNAUTHORIZED}`, 401)
         }
         const user = await User.findById(decodedToken._id).select('-password')

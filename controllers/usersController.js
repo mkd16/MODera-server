@@ -21,7 +21,7 @@ import { sendEmail } from "../utils/sendEmail.js"
 import { AuthToken } from "../models/authTokensModel.js"
 import sharp from "sharp"
 import { putObject } from "../utils/s3.js"
-import fs, { read } from "fs"
+import fs, { access, read } from "fs"
 
 const env = process.env;
 
@@ -236,6 +236,56 @@ const loginUser = async(req, res)=>{
     }
 }
 
+const checkLogin = async(req, res) => {
+    let returnData = {'success': true, data: {}}
+    if(req && req.body && Object.keys(req.body).length > 0) {
+        const { token } = req.body
+        if(await AuthToken.findOne({token,used: false})) {
+            try {
+                const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
+                const refreshToken = req.cookies?.refreshToken;
+                if(decodedToken) {
+                    const tokenFound = AuthToken.findOne({
+                        token: refreshToken,
+                        used: false
+                    })
+                    if(tokenFound) {
+                        const user = await User.findById(decodedToken._id)
+                        returnData.data = user.toObject()
+                        new ApiResponse('', returnData, 200)
+                        .send(req, res)
+                    } else {
+                        returnData.success = false
+                        new ApiResponse(`${MSG_SUCCESS.LOGGED_OUT}`, returnData, 401)
+                        .send(req, res)
+                    }
+                }
+            } catch (error) {
+                if(error.name == "TokenExpiredError") {
+                    try {
+                        const refreshToken = req.cookies?.refreshToken
+                        const decodedToken = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET)
+                        if(decodedToken) {
+                            const user = await User.findById(decodedToken._id)
+                            const newAccessToken = await user.generateAccessToken()
+                            returnData.data = {...user.toObject(), accessToken: newAccessToken}
+                            new ApiResponse('', returnData, 200)
+                            .send(req, res)
+                        }
+                    } catch (error) {
+                        returnData.success = false
+                        new ApiResponse(`${MSG_SUCCESS.LOGGED_OUT}`, returnData, 401)
+                        .send(req, res)
+                    }
+                }
+            }
+        }
+    }
+    returnData.success = false
+    new ApiResponse(`${MSG_SUCCESS.LOGGED_OUT}`, returnData, 401)
+    .send(req, res)
+}
+
 const sendLoginUserResponse = async(user, req, res)=>{
     let returnData = {'success': true, data: {}}
     const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user)
@@ -245,6 +295,7 @@ const sendLoginUserResponse = async(user, req, res)=>{
     }
 
     returnData.data = user
+    returnData.data = {...user.toObject(), accessToken}
     new ApiResponse(`${MSG_SUCCESS.LOGGED_IN}`, returnData, 200)
     .setCookies('accessToken', accessToken, options)
     .setCookies('refreshToken', refreshToken, options)
@@ -354,7 +405,7 @@ const updateUserProfile = async(req, res)=>{
     if(!updatedUser){
         throw new ApiError(`${MSG_ERROR.SERVER}`, 500)
     }
-    returnData.data = updatedUser
+    returnData.data = updatedUser.toObject()
     new ApiResponse(`${MSG_SUCCESS.USER_UPDATED}`, returnData, 200)
     .send(req, res);
 }
@@ -420,10 +471,11 @@ export {
     registerUser, 
     verifyUser, 
     loginUser, 
+    checkLogin,
     logoutUser, 
     updateUserProfile, 
     updateUserPassword, 
-    forgotPassword 
+    forgotPassword
 }
 
 /* 
