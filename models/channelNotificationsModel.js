@@ -1,5 +1,3 @@
-import mongoose from "mongoose";
-
 import mongoose, { Schema } from "mongoose";
 
 const channelNotificationSchema = mongoose.Schema(
@@ -36,7 +34,7 @@ const channelNotificationSchema = mongoose.Schema(
     }
 )
 
-channelNotificationSchema.index({videoId: 1})
-channelNotificationSchema.index({subscriberId: 1})
+channelNotificationSchema.index({ videoId: 1 })
+channelNotificationSchema.index({ subscriberId: 1 })
 
 export const ChannelNotification = mongoose.model('ChannelNotification', channelNotificationSchema);

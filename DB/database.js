@@ -1,15 +1,30 @@
-import mongoose from "mongoose"
-import { MSG_ERROR } from "../constants.js"
-import { logger } from "../utils/logger.js"
+import { PrismaClient } from "@prisma/client"
+import { PrismaPg } from "@prisma/adapter-pg"
+import pg from "pg"
 
-/* DB Connection */
-export const connectDB = async function (){
+let prisma;
+
+export async function connectDB() {
     try {
-        await mongoose.connect(`${process.env.MONGO_URI}/${process.env.DB_NAME}`)
-        logger.info(`Database Connected.`)
-        console.log('Database Connected.')
-    } catch (error) {
-        console.log('Error occured while connectiong Database.')
-        logger.error(`${MSG_ERROR.DB_CONNECTION} \n ${error.message}`)
+        const pool = new pg.Pool({
+            connectionString: process.env.DATABASE_URL
+        });
+
+        const adapter = new PrismaPg(pool);
+
+        prisma = new PrismaClient({
+            adapter
+        });
+
+        await prisma.$connect();
+
+        const users = await prisma.$queryRaw`SELECT now() as currTime`;
+
+        console.log("Database connected:", users);
+
+    } catch(error) {
+        console.error(error);
     }
 }
+
+export { prisma };

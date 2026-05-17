@@ -23,16 +23,19 @@ export const MSG_ERROR = {
     NOT_VERIFIED: `is not verified. Please verify before login.`,
     UNAUTHORIZED: 'Unauthorized.',
     GENERAL: 'An error occured. Please try again.',
-    IMAGE_TYPE: 'Only JPEG, JPG, WEBP, PNG file types are allowed.'
+    IMAGE_TYPE: 'Only JPEG, JPG, WEBP, PNG file types are allowed.',
+    INVALID_USER: 'User does not exist.'
 }
 
 export const MSG_SUCCESS = {
     CREATED: 'created successfully.',
     VERIFIED: 'verified successfully.',
     LOGGED_IN: 'User logged in successfully.',
+    USER_REGISTERED: 'User registered successfully.',
     LOGGED_OUT: 'User logged out successfully.',
     VERIFICATION_EMAIL: 'A 4-digit verification code has been sent to your new email address. Please enter the code to confirm your change.',
     RESET_PASSWORD_EMAIL: 'A reset password link in sent to you email. Please set up a new password.',
     USER_UPDATED: 'User updated successfully.',
     USER_PASSWORD_UPDATED: 'User password updated successfully.',
+    REFRESH_ACCESS_TOKEN: 'Access granted successfully.',
 }

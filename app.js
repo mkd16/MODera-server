@@ -1,7 +1,8 @@
 import express from "express"
 import { errorHandler } from "./middlewares/errorHandler.js"
-import morgan from "morgan"
 import { logger } from "./utils/logger.js"
+import cookieParser from "cookie-parser"
+import morgan from "morgan"
 import helmet from "helmet"
 import cors from "cors"
 
@@ -9,14 +10,25 @@ const app = express()
 
 /* middlewares */
 app.use(helmet())
-app.use(express.json())
-app.use(express.urlencoded({extended: true}))
+app.use(express.json())     // parse the incoming application/json data into javascript object
+app.use(express.urlencoded({extended: true})) // parse URL-encoded(form data) into javascript object
+// these populate the req.body property for the route handlers
+// Without these:
+// req.body
+//      → undefined
+// API sends data → never reaches controllers → 400 or 500 errors.
+// ------------------------------------------------------------------------------------------
 
 const corsOptions = {
-    origin: 'http://localhost:4200',
+    origin: 'http://localhost:5173',
     credentials: true
 }
 app.use(cors(corsOptions))
+app.use(cookieParser())
+// By default, browsers block cross-origin requests from sending these credentials (cookies, auth header, etc) for security reasons. Enabling this option creates a "handshake" between the client and server to allow them.
+// when credentials true the cors cannot use wildcard (*) must specify the origin
+// both frontend and backend needs to opt credentials true (Axios/XHR: withCredentials: true....fetch: credentials: 'include')
+// ------------------------------------------------------------------------------------------
 
 /* piping morgan with winston */
 app.use(morgan('combined', {
@@ -26,10 +38,20 @@ app.use(morgan('combined', {
         }
     }
 }));
+// ------------------------------------------------------------------------------------------
 
 /* Routing */
-import { userRouter } from "./routes/userRoutes.js"
-app.use("/api/users/", userRouter)
+app.get('/', (req, res) => {
+    res.json({ succes: true, data: 'Backend is working fine.🚀' });
+})
+
+import { authRouter } from "./routes/authRoutes.js"
+// import { userRouter } from "./routes/userRoutes.js"
+
+app.use("/api/v1/auth/", authRouter)
+// app.use("/api/v1/users/", userRouter)
+// this middleware is mounting of userRoutes based on endpoint prefix
+// ------------------------------------------------------------------------------------------
 
 /* global error handler */
 app.use(errorHandler)

@@ -28,7 +28,7 @@ const putObject = async(body, key, contentType, req, userDetails) => {
     } catch (error) {
         let filePath = ''
         if(req && req.file && req.file.path) {
-            const folder = APP_PATH.replace(/\\/g, "/") + (req.uploadPath || '/assets/uploads') + `/user_${userDetails._id}/`
+            const folder = APP_PATH.replace(/\\/g, "/") + (req.uploadPath || '/assets/uploads') + `/user_${userDetails.id}/`
             if(!fs.existsSync(folder)){
                 fs.mkdirSync(folder);
             }

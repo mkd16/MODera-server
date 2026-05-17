@@ -1,5 +1,3 @@
-import mongoose from "mongoose";
-
 import mongoose, { Schema } from "mongoose";
 
 const channelSubscriptionSchema = mongoose.Schema(
@@ -24,7 +22,7 @@ const channelSubscriptionSchema = mongoose.Schema(
     }
 )
 
-channelSubscriptionSchema.index({subscriberId: 1, channelId: 1}, {unique: true})
-videoReactionSchema.index({subscriberId: 1})
+channelSubscriptionSchema.index({ subscriberId: 1, channelId: 1 }, { unique: true })
+videoReactionSchema.index({ subscriberId: 1 })
 
 export const ChannelSubscription = mongoose.model('ChannelSubscription', channelSubscriptionSchema);
