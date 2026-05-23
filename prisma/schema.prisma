@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                  String                @id @default(uuid())
+  name                String
+  username            String                @unique
+  email               String                @unique
+  password            String
+  profile             String?
+  on_s3               Boolean               @default(false)
+  verified            Boolean               @default(false)
+  deleted             Boolean               @default(false)
+  created_at          DateTime              @default(now())
+  updated_at          DateTime              @updatedAt
+  authToken           AuthToken[]
+  channel             Channel[]
+  channelNotification ChannelNotification[]
+  channelSubscription ChannelSubscription[]
+  video               Video[]
+  videoComment        VideoComment[]
+  videoReaction       VideoReaction[]
+}
+
+model AuthToken {
+  id         String    @id @default(uuid())
+  user_id    String
+  type       Type
+  url_token  String?
+  expiry     DateTime?
+  used       Boolean   @default(false)
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  token      String?
+  user       User      @relation(fields: [user_id], references: [id])
+}
+
+model Channel {
+  id                  String                @id @default(uuid())
+  name                String
+  handle              String                @unique
+  avatar              String?
+  banner              String?
+  owner_id            String
+  deleted             Boolean               @default(false)
+  created_at          DateTime              @default(now())
+  updated_at          DateTime              @updatedAt
+  owner               User                  @relation(fields: [owner_id], references: [id])
+  channelNotification ChannelNotification[]
+  channelSubscription ChannelSubscription[]
+  video               Video[]
+}
+
+model ChannelSubscription {
+  id         String   @id @default(uuid())
+  user_id    String
+  channel_id String
+  deleted    Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  channel    Channel  @relation(fields: [channel_id], references: [id])
+  user       User     @relation(fields: [user_id], references: [id])
+}
+
+model ChannelNotification {
+  id         String   @id @default(uuid())
+  user_id    String
+  channel_id String
+  video_id   String
+  processed  Boolean  @default(false)
+  error      String?
+  deleted    Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  channel    Channel  @relation(fields: [channel_id], references: [id])
+  user       User     @relation(fields: [user_id], references: [id])
+  video      Video    @relation(fields: [video_id], references: [id])
+}
+
+model Video {
+  id                  String                @id @default(uuid())
+  title               String
+  video_url           String
+  thumbnail_url       String
+  duration            Int?
+  visibility          Visibility            @default(public)
+  owner_id            String
+  channel_id          String
+  deleted             Boolean               @default(false)
+  created_at          DateTime              @default(now())
+  updated_at          DateTime              @updatedAt
+  channelNotification ChannelNotification[]
+  channel             Channel               @relation(fields: [channel_id], references: [id])
+  owner               User                  @relation(fields: [owner_id], references: [id])
+  videoComment        VideoComment[]
+  videoReaction       VideoReaction[]
+}
+
+model VideoComment {
+  id                String   @id @default(uuid())
+  user_id           String
+  video_id          String
+  comment           String
+  parent_comment_id String?
+  deleted           Boolean  @default(false)
+  deleted_reason    String?
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+  user              User     @relation(fields: [user_id], references: [id])
+  video             Video    @relation(fields: [video_id], references: [id])
+}
+
+model VideoReaction {
+  id         String   @id @default(uuid())
+  user_id    String
+  video_id   String
+  reaction   Reaction
+  deleted    Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  user       User     @relation(fields: [user_id], references: [id])
+  video      Video    @relation(fields: [video_id], references: [id])
+}
+
+enum Type {
+  verification
+  forgot_password
+  refresh_token
+}
+
+enum Visibility {
+  public
+  private
+  unlisted
+}
+
+enum Reaction {
+  Like
+  Dislike
+}
