@@ -4,7 +4,7 @@
 ## Overview
 Modera is a YouTube-inspired full-stack platform being built to learn end-to-end product development and strengthen production-grade engineering skills.
 
-The project focuses on understanding how real-world systems are designed, structured, deployed, and evolved over time rather than only implementing features. Current development is centered around authentication flows, deployment architecture, browser behavior, reverse proxying, and building stable backend foundations.
+The project focuses on understanding how real-world systems are designed, structured, deployed, and evolved over time rather than only implementing features. Current development is centered around authentication flows, deployment architecture, browser behavior, DNS and HTTPS infrastructure, reverse proxying, and building stable backend foundations.
 
 The engineering approach behind Modera is to learn systems gradually through implementation, debugging, and real-world problems instead of prematurely adopting complex infrastructure patterns. The project evolves step-by-step as new scaling, deployment, and architectural challenges appear.
 
@@ -16,6 +16,7 @@ The engineering approach behind Modera is to learn systems gradually through imp
 - Protected API and route handling
 - Refresh token flow with interceptor-based token renewal
 - Email verification flow
+- Custom domain setup with HTTPS and Cloudflare DNS
 - Frontend and backend deployed separately on Vercel and Railway
 - Reverse proxy based same-origin API communication using Vercel rewrites
 
@@ -29,6 +30,7 @@ The engineering approach behind Modera is to learn systems gradually through imp
 | Authentication | JWT + Cookie-based Auth |
 | Email Service | Nodemailer |
 | Deployment | Vercel (Frontend), Railway (Backend) |
+| DNS / Domain Management | Cloudflare |
 
 
 ## Architecture Overview
@@ -41,13 +43,15 @@ This setup helped stabilize authentication and cookie behavior across environmen
 ```txt
 Browser
    ↓
+Cloudflare DNS
+   ↓
 Vercel Frontend
    ↓
 Vercel Rewrite / Reverse Proxy
    ↓
 Railway Backend API
    ↓
-PostgreSQL Database
+Supabase PostgreSQL
 ```
 
 
@@ -64,6 +68,8 @@ Detailed authentication flow and browser behavior notes are documented in:
 
 ## Deployment Architecture
 The frontend is currently deployed on Vercel, while the backend API is deployed separately on Railway. Both platforms are connected directly with GitHub repositories for automated deployments and environment-based configuration management.
+
+A custom production domain (`moderaapp.com`) is configured using Cloudflare DNS with Vercel-managed HTTPS certificates. API requests are routed through the same-origin frontend domain and internally proxied to the Railway backend using Vercel rewrites.
 
 Vercel rewrites are used both for SPA route handling and reverse proxy based API communication. This setup allows frontend requests to appear same-origin from the browser's perspective while internally forwarding API traffic to the Railway backend.
 
@@ -140,6 +146,7 @@ modera/
 - Infrastructure complexity such as Redis, queues, workers, or microservices has intentionally been avoided at the current stage. The project is being evolved gradually based on real architectural needs and system pain points rather than premature optimization.
 - React and Node.js were chosen to focus on full-stack JavaScript development and simplify iteration speed while learning end-to-end architecture.
 - Vercel and Railway were selected to simplify deployment management and focus more on application architecture, browser behavior, and infrastructure concepts rather than server provisioning.
+- Cloudflare DNS with Vercel-managed SSL certificates is used to simplify production domain management while maintaining a same-origin API architecture.
 
 
 ## Current Limitations
@@ -154,6 +161,6 @@ modera/
 - Search, filtering, pagination, and infinite scrolling
 - Background job processing and async task handling
 - Media storage and upload optimization
-- Improved deployment and infrastructure setup with custom domains and DNS configuration
+- CDN, caching, and edge-network exploration using Cloudflare
 - Observability, logging, and production monitoring improvements
 - Gradual exploration of Docker, Redis, queues, and cloud infrastructure as system complexity evolves
