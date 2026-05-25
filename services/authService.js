@@ -14,10 +14,10 @@ export const refreshTokensService = async (token) => {
     if (!decodedToken || !decodedToken.id) {
         throw new ApiError(`${MSG_ERROR.UNAUTHORIZED}`, 401);
     }
-    
+
     let user = await getUserById(decodedToken.id);
     let checkToken = await checkTokenUsed(decodedToken.id, token)
-    
+
     if (!user || !checkToken) {
         throw new ApiError(`${MSG_ERROR.UNAUTHORIZED}`, 401);
     }
@@ -41,7 +41,6 @@ export const registerUserService = async (payload) => {
     if (!user) {
         throw new ApiError(`${MSG_ERROR.SERVER}`)
     }
-    console.log('send email service called:::', user.id, ':::::', email)
     const url_token = await sendEmailToUserService(user.id, email)
     const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user)
 
@@ -62,7 +61,7 @@ export const loginUserService = async (payload) => {
     }
 
     const { accessToken, refreshToken } = await generateAccessAndRefreshToken(existingUser)
-    
+
     return { user: existingUser, accessToken, refreshToken }
 }
 
