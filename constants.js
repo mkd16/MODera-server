@@ -25,7 +25,8 @@ export const MSG_ERROR = {
     GENERAL: 'An error occured. Please try again.',
     IMAGE_TYPE: 'Only JPEG, JPG, WEBP, PNG file types are allowed.',
     INVALID_USER: 'User does not exist.',
-    CREDENTIALS: 'Incorrect email or password. Please try again.'
+    CREDENTIALS: 'Incorrect email or password. Please try again.',
+    EMAIL_FAILED: 'Something went wrong while sending email.'
 }
 
 export const MSG_SUCCESS = {
