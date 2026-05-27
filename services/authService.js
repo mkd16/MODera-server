@@ -1,9 +1,10 @@
 import { generateAccessAndRefreshToken, generateAccessToken, matchPassword, verifyToken } from "../utils/auth.js";
-import { createUser, getUserByEmail, getUserById } from "../db/userQuery.js";
+import { createUser, getUserByEmail, getUserById, verifyUser } from "../db/userQuery.js";
 import { ApiError } from "../utils/ApiError.js";
 import { MSG_ERROR, MSG_SUCCESS } from "../constants.js"
 import { sendEmailToUserService } from "./emailServices.js";
-import { checkTokenUsed, updateAuthTokens } from "../db/authQuery.js";
+import { checkTokenUsed, checkValidToken, updateAuthTokens } from "../db/authQuery.js";
+import crypto from "crypto"
 
 export const refreshTokensService = async (token) => {
     if (!token) {
@@ -42,9 +43,9 @@ export const registerUserService = async (payload) => {
         throw new ApiError(`${MSG_ERROR.SERVER}`)
     }
     const url_token = await sendEmailToUserService(user.id, email)
-    const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user)
+    // const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user)
 
-    return { user, accessToken, refreshToken, url_token }
+    return { user, url_token }
 }
 
 export const loginUserService = async (payload) => {
@@ -53,16 +54,25 @@ export const loginUserService = async (payload) => {
     const existingUser = await getUserByEmail(email)
 
     if (!existingUser) {
-        throw new ApiError(`${MSG_ERROR.DOES_NOT_EXISTS}`, 400)
+        throw new ApiError(`${MSG_ERROR.USER_DOES_NOT_EXISTS}`, 400)
     }
 
     if (!await matchPassword(password, existingUser.password)) {
         throw new ApiError(`${MSG_ERROR.CREDENTIALS}`, 400)
     }
 
-    const { accessToken, refreshToken } = await generateAccessAndRefreshToken(existingUser)
+    delete existingUser?.password
 
-    return { user: existingUser, accessToken, refreshToken }
+    let accessToken = null, refreshToken = null, url_token = null
+    if (existingUser.verified) {
+        const result = await generateAccessAndRefreshToken(existingUser)
+        accessToken = result?.accessToken
+        refreshToken = result?.refreshToken
+    } else {
+        url_token = await sendEmailToUserService(existingUser.id, existingUser.email)
+    }
+
+    return { user: existingUser, accessToken, refreshToken, url_token }
 }
 
 export const logoutUserService = async (payload) => {
@@ -70,6 +80,51 @@ export const logoutUserService = async (payload) => {
         await updateAuthTokens(payload?.refreshToken, payload?.user_id)
     }
     return {}
+}
+
+export const verifyUserService = async (payload) => {
+    let { otp, url_token, email } = payload;
+    let accessToken = null, refreshToken = null
+
+    // 1. Verify user and its verification
+    const existingUser = await getUserByEmail(email)
+    if (!existingUser) {
+        throw new ApiError(`${MSG_ERROR.USER_DOES_NOT_EXISTS}`, 400)
+    }
+
+    if (existingUser.verified) {
+        const result = await generateAccessAndRefreshToken(existingUser)
+        accessToken = result?.accessToken
+        refreshToken = result?.refreshToken
+    }
+    // 2. Verify OTP and url_token and expiry
+    else {
+        let token = String(otp)
+        token = crypto.createHash('sha256').update(token).digest('hex')
+        const result = await checkValidToken(existingUser.id, token, url_token)
+
+        if (!result) {
+            throw new ApiError(`${MSG_ERROR.INVALID_OR_EXPIRED_TOKEN}`, 400)
+        }
+
+        // 3. Update token status
+        await updateAuthTokens(otp, existingUser.id, 'verification')
+
+        if (new Date(result?.expiry) < new Date()) {
+            throw new ApiError(`${MSG_ERROR.INVALID_OR_EXPIRED_TOKEN}`)
+        }
+    }
+
+    // 4. Update user as verified
+    await verifyUser(existingUser.id)
+    delete (existingUser.password)
+
+    // 5. Generate access and refresh token
+    const result = await generateAccessAndRefreshToken(existingUser)
+    accessToken = result?.accessToken
+    refreshToken = result?.refreshToken
+
+    return { user: existingUser, accessToken, refreshToken }
 }
 
 // -----------------------------------------------------------------------------------------------------

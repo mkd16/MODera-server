@@ -2,7 +2,7 @@ import { ApiError } from "../../utils/ApiError.js"
 import { ApiResponse } from "../../utils/ApiResponse.js"
 import { MSG_ERROR, MSG_SUCCESS } from "../../constants.js"
 import { prisma } from "../../db/database.js"
-import { registerUserService, refreshTokensService, loginUserService, logoutUserService } from "../../services/authService.js"
+import { registerUserService, refreshTokensService, loginUserService, logoutUserService, verifyUserService } from "../../services/authService.js"
 import validator from "validator"
 import { hashValue, options, verifyToken } from "../../utils/auth.js";
 
@@ -33,14 +33,13 @@ const registerUser = async (req, res) => {
         username = validateInput('Username', username, true, true)
         email = validateInput('Email', email, true, true, true, true)
         password = await hashValue(validateInput('Password', password, true, false, false))
-        // ---------------------------------------------------------------------
+        // --------------------------------------------------------------------
 
         servicePayload = { name, username, email, password };
         const result = await registerUserService(servicePayload);
-        const returnData = { user: result?.user, accessToken: result?.accessToken }
+        const returnData = { user: result?.user, url_token: result?.url_token }
 
         return new ApiResponse(`${MSG_SUCCESS.USER_REGISTERED}`, returnData, 200)
-            .setCookies('refreshToken', result?.refreshToken, options)
             .send(req, res)
     }
 
@@ -64,7 +63,7 @@ const loginUser = async (req, res) => {
         servicePayload = { email, password }
         const result = await loginUserService(servicePayload)
 
-        const returnData = { user: result?.user, accessToken: result?.accessToken }
+        const returnData = { user: result?.user, accessToken: result?.accessToken, url_token: result?.url_token }
 
         return new ApiResponse(`${MSG_SUCCESS.LOGGED_IN}`, returnData, 200)
             .setCookies('refreshToken', result?.refreshToken, options)
@@ -74,6 +73,9 @@ const loginUser = async (req, res) => {
     throw new ApiError(`${MSG_ERROR.MISSING_FIELDS}`, 400)
 }
 
+/*
+    Description: logout user
+*/
 const logoutUser = async (req, res) => {
     const refreshToken = req.cookies?.refreshToken;
     const decodedToken = verifyToken(refreshToken, process.env.REFRESH_TOKEN_SECRET)
@@ -86,61 +88,25 @@ const logoutUser = async (req, res) => {
         .send(req, res)
 }
 
+/*
+    Description: verify user
+*/
 const verifyUser = async (req, res) => {
+    let servicePayload = {}
     if (req.body && Object.keys(req.body).length > 0) {
-        const { otp, url_token } = req.body
+        let { otp, url_token, email } = req.body
 
-        // check for user first
-        const userIdData = await prisma.authToken.findFirst({
-            where: {
-                url_token,
-                used: false
-            }
-        })
-        // const userIdData = await AuthToken.findOne({
-        //     url_token,
-        //     used: false
-        // })
+        servicePayload = { otp, url_token, email }
+        const result = await verifyUserService(servicePayload)
 
-        if (!userIdData) {
-            throw new ApiError(`${MSG_ERROR.DOES_NOT_EXISTS}`)
-        }
+        const returnData = { user: result?.user, accessToken: result?.accessToken }
 
-        const userId = userIdData.user_id
-        const user = await prisma.user.findFirst({
-            where: {
-                id: userId,
-                deleted: false
-            }
-        })
-        // const user = await User.findOne({
-        //     _id: userId,
-        //     deleted: false,
-        // })
-
-        if (!user) {
-            throw new ApiError(`${MSG_ERROR.DOES_NOT_EXISTS}`)
-        }
-
-        if (await matchToken(userId, otp, 'verification')) {
-            let updateResult = await prisma.user.update({
-                where: {
-                    id: userId
-                },
-                data: {
-                    verified: true
-                }
-            })
-            if (!updateResult) {
-                throw new ApiError(`${MSG_ERROR.SERVER}`)
-            }
-        } else {
-            throw new ApiError(`${MSG_ERROR.SERVER}`, 500)
-        }
-
-        user.verified = true
-        sendLoginUserResponse(user, req, res)
+        return new ApiResponse(`${MSG_SUCCESS.USER_VERIFIED}`, returnData, 200)
+            .setCookies('refreshToken', result?.refreshToken, options)
+            .send(req, res)
     }
+
+    throw new ApiError(`${MSG_ERROR.MISSING_FIELDS}`, 400)
 }
 
 const forgotPassword = async (req, res) => {
@@ -156,13 +122,16 @@ const forgotPassword = async (req, res) => {
         }
     })
     if (!user) {
-        throw new ApiError(`${MSG_ERROR.DOES_NOT_EXISTS}`)
+        throw new ApiError(`${MSG_ERROR.USER_DOES_NOT_EXISTS}`)
     }
     sendEmailToUser(user.id, email, 'forgot_password')
     new ApiResponse(`${MSG_SUCCESS.RESET_PASSWORD_EMAIL}`, returnData, 200)
         .send(req, res)
 }
 
+/*-----------------------------------
+        HELPER FUNCTIONS
+-------------------------------------*/
 const validateInput = function (field, value, required = false, makeLowerCase = false, trim = false, email = false) {
     switch (field) {
         case 'Email':
