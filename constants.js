@@ -15,7 +15,7 @@ export const MSG_ERROR = {
     USER_ALREADY_EXISTS: 'User already exists.',
     PASSWORD_LENGTH: 'Minimum 6 letters password is required.',
     EMAIL_FAILED: 'Failed to send verificaton email.',
-    DOES_NOT_EXISTS: 'User does not exists.',
+    USER_DOES_NOT_EXISTS: 'User does not exists.',
     EXPIRED: 'Verification token expired.',
     MATCH: 'does not match.',
     REGISTER: 'Error occured while registering user. Please register again.',
@@ -26,7 +26,8 @@ export const MSG_ERROR = {
     IMAGE_TYPE: 'Only JPEG, JPG, WEBP, PNG file types are allowed.',
     INVALID_USER: 'User does not exist.',
     CREDENTIALS: 'Incorrect email or password. Please try again.',
-    EMAIL_FAILED: 'Something went wrong while sending email.'
+    EMAIL_FAILED: 'Something went wrong while sending email.',
+    INVALID_OR_EXPIRED_TOKEN: 'Invalid or expired OTP.'
 }
 
 export const MSG_SUCCESS = {
@@ -40,4 +41,5 @@ export const MSG_SUCCESS = {
     USER_UPDATED: 'User updated successfully.',
     USER_PASSWORD_UPDATED: 'User password updated successfully.',
     REFRESH_ACCESS_TOKEN: 'Access granted successfully.',
+    USER_VERIFIED: 'User verified successfully.'
 }

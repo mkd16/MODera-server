@@ -28,16 +28,18 @@ model User {
 }
 
 model AuthToken {
-  id         String    @id @default(uuid())
-  user_id    String
-  type       Type
-  url_token  String?
-  expiry     DateTime?
-  used       Boolean   @default(false)
-  created_at DateTime  @default(now())
-  updated_at DateTime  @updatedAt
-  token      String?
-  user       User      @relation(fields: [user_id], references: [id])
+  id            String    @id @default(uuid())
+  user_id       String
+  type          Type
+  token         String?
+  url_token     String?
+  attempts      Int       @default(0)
+  last_sent_at  DateTime?
+  used          Boolean   @default(false)
+  expiry        DateTime?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+  user          User      @relation(fields: [user_id], references: [id])
 }
 
 model Channel {

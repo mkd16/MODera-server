@@ -14,7 +14,7 @@ export const sendEmail = async ({ to, subject, html }) => {
         })
         return response
     } catch (e) {
-        console.log('Error in send email:::', e)
+        console.log('Error occured while sending email:::', e)
         throw new ApiError(MSG_ERROR.EMAIL_FAILED, 500)
     }
 }

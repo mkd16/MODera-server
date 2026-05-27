@@ -26,12 +26,12 @@ export const getUserByEmail = async (email) => {
         where: {
             deleted: false,
             email
-        }, 
-        select: { ...defaultSelect, password:true }
+        },
+        select: { ...defaultSelect, password: true }
     })
 }
 
-export const createUser = async ({name, username, email, password}) => {
+export const createUser = async ({ name, username, email, password }) => {
     return prisma.user.create({
         data: {
             name,
@@ -40,5 +40,16 @@ export const createUser = async ({name, username, email, password}) => {
             password
         },
         select: defaultSelect
+    })
+}
+
+export const verifyUser = async (id) => {
+    return prisma.user.update({
+        where: {
+            id
+        },
+        data: {
+            verified: true
+        }
     })
 }
