@@ -19,11 +19,11 @@ export async function connectDB() {
 
         await prisma.$connect();
 
-        const users = await prisma.$queryRaw`SELECT now() as currTime`;
+        const currTime = await prisma.$queryRaw`SELECT now() as currTime`;
 
-        console.log("Database connected:", users);
+        console.log("Database connected:", currTime);
 
-    } catch(error) {
+    } catch (error) {
         console.error(error);
         throw new Error('Failed to connect to the database', error)
     }

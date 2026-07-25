@@ -1,5 +1,5 @@
-export const verificationTemplate = (token, url_token) => {
-    const link = `${process.env.FRONTEND_URL}/verify/${url_token}`;
+export const verificationTemplate = (token, email) => {
+    const link = `${process.env.FRONTEND_URL}/verify?email=${email}`;
     return {
         subject: 'MODera | Email Verification',
         html: `

@@ -14,11 +14,10 @@ export const checkTokenUsed = async (userId, token) => {
     })
 }
 
-export const checkValidToken = async (userId, token, url_token) => {
+export const checkValidToken = async (userId, token) => {
     return prisma.authToken.findFirst({
         where: {
             user_id: userId,
-            url_token,
             token,
             used: false
         },
@@ -59,7 +58,6 @@ export const createAuthToken = async ({ user_id, type, token, url_token, expiry,
             user_id,
             type,
             token,
-            url_token,
             expiry,
             last_sent_at
         }
@@ -88,7 +86,7 @@ export const updateAuthTokens = async (token, user_id, type) => {
     })
 }
 
-export const updateTokenAndTime = async (id, user_id, type, token, url_token, expiry, last_sent_at) => {
+export const updateTokenAndTime = async (id, user_id, type, token, expiry, last_sent_at) => {
     return prisma.authToken.update({
         where: {
             id,
@@ -98,7 +96,6 @@ export const updateTokenAndTime = async (id, user_id, type, token, url_token, ex
         },
         data: {
             token,
-            url_token,
             expiry,
             last_sent_at
         }

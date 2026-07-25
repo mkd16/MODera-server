@@ -6,14 +6,13 @@ import crypto from "crypto";
 export const sendEmailToUserService = async function (userId, email, type = 'verification') {
     let token = ''
     let template = ''
-    let url_token = crypto.randomBytes(32).toString('hex')
 
     if (type == 'verification') {
         token = crypto.randomInt(100000, 999999).toString()
-        template = verificationTemplate(token, url_token)
+        template = verificationTemplate(token, email)
     } else {
         token = crypto.randomBytes(32).toString('hex')
-        template = resetPasswordTemplate(token, url_token)
+        template = resetPasswordTemplate(token)
     }
 
     token = String(token)
@@ -27,28 +26,25 @@ export const sendEmailToUserService = async function (userId, email, type = 'ver
         const pastTime = new Date() - new Date(lastSentAt?.last_sent_at);
         const diffMin = Math.floor(pastTime / (1000 * 60));
         if (diffMin < 1) {
-            return url_token;
+            return false;
         }
-
-        // await updateAuthTokens(undefined, userId, type);
     }
 
     if (lastSentAt) {
-        const result = await updateTokenAndTime(lastSentAt.id, userId, type, token, url_token, tokenExpiry, new Date().toISOString())
+        const result = await updateTokenAndTime(lastSentAt.id, userId, type, token, tokenExpiry, new Date().toISOString())
         if (!result) {
-            return null;
+            return false;
         }
     } else {
         const tokenRecord = await createAuthToken({
             user_id: userId,
             type,
             token,
-            url_token,
             expiry: tokenExpiry,
             last_sent_at: new Date().toISOString()
         })
         if (!tokenRecord) {
-            return null;
+            return false;
         }
     }
 
@@ -61,5 +57,5 @@ export const sendEmailToUserService = async function (userId, email, type = 'ver
         })
     }
 
-    return url_token;
+    return true;
 }

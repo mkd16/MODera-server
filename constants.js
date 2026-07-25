@@ -27,7 +27,8 @@ export const MSG_ERROR = {
     INVALID_USER: 'User does not exist.',
     CREDENTIALS: 'Incorrect email or password. Please try again.',
     EMAIL_FAILED: 'Something went wrong while sending email.',
-    INVALID_OR_EXPIRED_TOKEN: 'Invalid or expired OTP.'
+    INVALID_OR_EXPIRED_TOKEN: 'Invalid or expired OTP.',
+    FAILED_TO_SEND_OTP: 'Failed to send OTP. Please try again.',
 }
 
 export const MSG_SUCCESS = {
@@ -41,5 +42,6 @@ export const MSG_SUCCESS = {
     USER_UPDATED: 'User updated successfully.',
     USER_PASSWORD_UPDATED: 'User password updated successfully.',
     REFRESH_ACCESS_TOKEN: 'Access granted successfully.',
-    USER_VERIFIED: 'User verified successfully.'
+    USER_VERIFIED: 'User verified successfully.',
+    OTP_SENT: 'OTP sent successfully.',
 }

@@ -1,10 +1,16 @@
 import { ApiError } from "../../utils/ApiError.js"
 import { ApiResponse } from "../../utils/ApiResponse.js"
 import { MSG_ERROR, MSG_SUCCESS } from "../../constants.js"
-import { prisma } from "../../db/database.js"
-import { registerUserService, refreshTokensService, loginUserService, logoutUserService, verifyUserService } from "../../services/authService.js"
-import validator from "validator"
 import { hashValue, options, verifyToken } from "../../utils/auth.js";
+import {
+    registerUserService,
+    refreshTokensService,
+    loginUserService,
+    logoutUserService,
+    verifyUserService,
+    resendOtpService
+} from "../../services/authService.js"
+import validator from "validator"
 
 /*
     Description: generate fresh accessToken using existing refreshToken
@@ -37,7 +43,7 @@ const registerUser = async (req, res) => {
 
         servicePayload = { name, username, email, password };
         const result = await registerUserService(servicePayload);
-        const returnData = { user: result?.user, url_token: result?.url_token }
+        const returnData = { user: result?.user, isEmailSent: result?.isEmailSent }
 
         return new ApiResponse(`${MSG_SUCCESS.USER_REGISTERED}`, returnData, 200)
             .send(req, res)
@@ -63,7 +69,7 @@ const loginUser = async (req, res) => {
         servicePayload = { email, password }
         const result = await loginUserService(servicePayload)
 
-        const returnData = { user: result?.user, accessToken: result?.accessToken, url_token: result?.url_token }
+        const returnData = { user: result?.user, accessToken: result?.accessToken, isEmailSent: result?.isEmailSent }
 
         return new ApiResponse(`${MSG_SUCCESS.LOGGED_IN}`, returnData, 200)
             .setCookies('refreshToken', result?.refreshToken, options)
@@ -94,9 +100,9 @@ const logoutUser = async (req, res) => {
 const verifyUser = async (req, res) => {
     let servicePayload = {}
     if (req.body && Object.keys(req.body).length > 0) {
-        let { otp, url_token, email } = req.body
+        let { otp, email } = req.body
 
-        servicePayload = { otp, url_token, email }
+        servicePayload = { otp, email }
         const result = await verifyUserService(servicePayload)
 
         const returnData = { user: result?.user, accessToken: result?.accessToken }
@@ -109,24 +115,31 @@ const verifyUser = async (req, res) => {
     throw new ApiError(`${MSG_ERROR.MISSING_FIELDS}`, 400)
 }
 
-const forgotPassword = async (req, res) => {
-    let returnData = { 'success': true, data: {} }
-    let email = req.body?.email
-    if (!email) {
-        throw new ApiError(`${MSG_ERROR.MISSING_FIELDS}`, 400)
-    }
-    email = validateInput('Email', email, true, true, true, true)
-    const user = await prisma.user.findUnique({
-        where: {
-            email
+/*
+    Description: resend otp
+*/
+const resendOtp = async (req, res) => {
+    let servicePayload = {};
+    if (req.body && Object.keys(req.body).length > 0) {
+        let { email } = req.body
+
+        servicePayload = { email }
+        const result = await resendOtpService(servicePayload)
+
+        const returnData = { user: result?.user, accessToken: result?.accessToken, isEmailSent: result?.isEmailSent }
+
+        if (result?.isEmailSent) {
+            return new ApiResponse(`${MSG_SUCCESS.OTP_SENT}`, returnData, 200)
+                .setCookies('refreshToken', result?.refreshToken, options)
+                .send(req, res)
         }
-    })
-    if (!user) {
-        throw new ApiError(`${MSG_ERROR.USER_DOES_NOT_EXISTS}`)
+
+        return new ApiResponse(`${MSG_ERROR.FAILED_TO_SEND_OTP}`, returnData, 400)
+            .setCookies('refreshToken', result?.refreshToken, options)
+            .send(req, res)
     }
-    sendEmailToUser(user.id, email, 'forgot_password')
-    new ApiResponse(`${MSG_SUCCESS.RESET_PASSWORD_EMAIL}`, returnData, 200)
-        .send(req, res)
+
+    throw new ApiError(`${MSG_ERROR.GENERAL}`, 400)
 }
 
 /*-----------------------------------
@@ -167,5 +180,6 @@ export {
     loginUser,
     logoutUser,
     verifyUser,
-    refreshTokens
+    refreshTokens,
+    resendOtp
 }
