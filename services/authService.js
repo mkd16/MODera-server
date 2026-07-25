@@ -42,10 +42,9 @@ export const registerUserService = async (payload) => {
     if (!user) {
         throw new ApiError(`${MSG_ERROR.SERVER}`)
     }
-    const url_token = await sendEmailToUserService(user.id, email)
-    // const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user)
+    const isEmailSent = await sendEmailToUserService(user.id, email)
 
-    return { user, url_token }
+    return { user, isEmailSent }
 }
 
 export const loginUserService = async (payload) => {
@@ -63,16 +62,16 @@ export const loginUserService = async (payload) => {
 
     delete existingUser?.password
 
-    let accessToken = null, refreshToken = null, url_token = null
+    let accessToken = null, refreshToken = null, isEmailSent = null
     if (existingUser.verified) {
         const result = await generateAccessAndRefreshToken(existingUser)
         accessToken = result?.accessToken
         refreshToken = result?.refreshToken
     } else {
-        url_token = await sendEmailToUserService(existingUser.id, existingUser.email)
+        isEmailSent = await sendEmailToUserService(existingUser.id, existingUser.email)
     }
 
-    return { user: existingUser, accessToken, refreshToken, url_token }
+    return { user: existingUser, accessToken, refreshToken, isEmailSent }
 }
 
 export const logoutUserService = async (payload) => {
@@ -83,7 +82,7 @@ export const logoutUserService = async (payload) => {
 }
 
 export const verifyUserService = async (payload) => {
-    let { otp, url_token, email } = payload;
+    let { otp, email } = payload;
     let accessToken = null, refreshToken = null
 
     // 1. Verify user and its verification
@@ -97,22 +96,22 @@ export const verifyUserService = async (payload) => {
         accessToken = result?.accessToken
         refreshToken = result?.refreshToken
     }
-    // 2. Verify OTP and url_token and expiry
+    // 2. Verify OTP and expiry
     else {
         let token = String(otp)
         token = crypto.createHash('sha256').update(token).digest('hex')
-        const result = await checkValidToken(existingUser.id, token, url_token)
+        const result = await checkValidToken(existingUser.id, token)
 
         if (!result) {
             throw new ApiError(`${MSG_ERROR.INVALID_OR_EXPIRED_TOKEN}`, 400)
         }
 
-        // 3. Update token status
-        await updateAuthTokens(otp, existingUser.id, 'verification')
-
         if (new Date(result?.expiry) < new Date()) {
             throw new ApiError(`${MSG_ERROR.INVALID_OR_EXPIRED_TOKEN}`)
         }
+
+        // 3. Update token status
+        await updateAuthTokens(token, existingUser.id, 'verification')
     }
 
     // 4. Update user as verified
@@ -125,6 +124,26 @@ export const verifyUserService = async (payload) => {
     refreshToken = result?.refreshToken
 
     return { user: existingUser, accessToken, refreshToken }
+}
+
+export const resendOtpService = async (payload) => {
+    const { email } = payload
+    let accessToken = null, refreshToken = null
+
+    let user = await getUserByEmail(email)
+    if (!user) {
+        throw new ApiError(`${MSG_ERROR.USER_DOES_NOT_EXISTS}`, 400)
+    }
+    if (user.verified) {
+        const result = await generateAccessAndRefreshToken(user)
+        accessToken = result?.accessToken
+        refreshToken = result?.refreshToken
+
+        return { user, accessToken, refreshToken }
+    }
+
+    const isEmailSent = await sendEmailToUserService(user.id, email)
+    return { isEmailSent }
 }
 
 // -----------------------------------------------------------------------------------------------------
