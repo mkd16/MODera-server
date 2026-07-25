@@ -28,7 +28,7 @@ The engineering approach behind Modera is to learn systems gradually through imp
 | Backend | Node.js + Express.js |
 | Database | PostgreSQL (Supabase) |
 | Authentication | JWT + Cookie-based Auth |
-| Email Service | Nodemailer |
+| Email Service | Resend |
 | Deployment | Vercel (Frontend), Railway (Backend) |
 | DNS / Domain Management | Cloudflare |
 
