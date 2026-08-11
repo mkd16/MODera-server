@@ -5,8 +5,8 @@ const authRouter = Router();
 
 authRouter.route('/refresh').post(refreshTokens)
 
-authRouter.route('/register').post(registerUser)
 authRouter.route('/login').post(loginUser)
+authRouter.route('/register').post(registerUser)
 authRouter.route('/logout').post(logoutUser)
 authRouter.route('/verify').post(verifyUser)
 authRouter.route('/resend-otp').post(resendOtp)

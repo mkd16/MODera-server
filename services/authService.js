@@ -1,5 +1,5 @@
 import { generateAccessAndRefreshToken, generateAccessToken, matchPassword, verifyToken } from "../utils/auth.js";
-import { createUser, getUserByEmail, getUserById, verifyUser } from "../db/userQuery.js";
+import { createUser, getUserByEmail, getUserById, getUserByUsername, verifyUser } from "../db/userQuery.js";
 import { ApiError } from "../utils/ApiError.js";
 import { MSG_ERROR, MSG_SUCCESS } from "../constants.js"
 import { sendEmailToUserService } from "./emailServices.js";
@@ -33,6 +33,9 @@ export const registerUserService = async (payload) => {
     let { name, username, email, password } = payload
 
     let userExists = await getUserByEmail(email)
+    if (!userExists) {
+        userExists = await getUserByUsername(username)
+    }    
     if (userExists) {
         throw new ApiError(`${MSG_ERROR.USER_ALREADY_EXISTS}`, 400)
     }

@@ -9,12 +9,15 @@ export const APP_PATH = __dirname
 export const MSG_ERROR = {
     DB_CONNECTION: 'Failed to connect to the database.',
     SERVER: 'Internal Server Error.',
-    MIME_ERROR: 'Only video files are allowed.',
+    VIDEO_MIME: 'Only video files are allowed.',
     MISSING_FIELDS: 'Missing fields.',
+    MISSING_FILE: 'File not found. Please try again!',
+    FILE_SAVE: 'Failed to save file. Please try again!',
+    FILE_SIZE: 'File size limit exceeded. Please try again!',
     INVALID_EMAIL: 'Invalid email.',
+    TITLE_LENGTH: 'Title length should be in between 3-100 characters.',
     USER_ALREADY_EXISTS: 'User already exists.',
     PASSWORD_LENGTH: 'Minimum 6 letters password is required.',
-    EMAIL_FAILED: 'Failed to send verificaton email.',
     USER_DOES_NOT_EXISTS: 'User does not exists.',
     EXPIRED: 'Verification token expired.',
     MATCH: 'does not match.',
@@ -24,6 +27,7 @@ export const MSG_ERROR = {
     UNAUTHORIZED: 'Unauthorized.',
     GENERAL: 'An error occured. Please try again.',
     IMAGE_TYPE: 'Only JPEG, JPG, WEBP, PNG file types are allowed.',
+    VIDEO_TYPE: 'Only mp4, webm file types are allowed',
     INVALID_USER: 'User does not exist.',
     CREDENTIALS: 'Incorrect email or password. Please try again.',
     EMAIL_FAILED: 'Something went wrong while sending email.',
@@ -44,4 +48,8 @@ export const MSG_SUCCESS = {
     REFRESH_ACCESS_TOKEN: 'Access granted successfully.',
     USER_VERIFIED: 'User verified successfully.',
     OTP_SENT: 'OTP sent successfully.',
+    VIDEO_UPLOADED: 'Video uploaded successfully.'
 }
+
+export const MAX_VIDEO_SIZE = 500 * 1024 * 1024
+export const ALLOWED_VIDEO_MIME_TYPES = ['video/mp4', 'video/webm']

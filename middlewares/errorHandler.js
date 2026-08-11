@@ -5,15 +5,15 @@ import { logger } from "../utils/logger.js"
 // if it has 4 params then it is considered as Error Handler otherwise standard handler
 export const errorHandler = (err, req, res, next) => {
     try {
-        logger.error(`[RESPONSE] ${err.statusCode} :: ${req.method} :: ${req.url} :: ${err.message}`)
+        logger.error(`[RESPONSE] ${new Date().toLocaleString()} :: ${err.statusCode} :: ${req.method} :: ${req.url} :: ${err.message}`)
     } catch (error) {
         console.log('Error occured while logging.')
     }
     res.status(err.statusCode || 500).json({
         success: false,
-        message: err.message || MSG_ERROR.SERVER_ERROR,
-        ...(process.env.IS_DEV && err.stack && {stack: err.stack})
-    }) 
+        message: err.message || MSG_ERROR.SERVER,
+        ...(process.env.IS_DEV && err.stack && { stack: err.stack })
+    })
 }
 
 

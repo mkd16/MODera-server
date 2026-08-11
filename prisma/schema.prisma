@@ -28,18 +28,18 @@ model User {
 }
 
 model AuthToken {
-  id            String    @id @default(uuid())
-  user_id       String
-  type          Type
-  token         String?
-  url_token     String?
-  attempts      Int       @default(0)
-  last_sent_at  DateTime?
-  used          Boolean   @default(false)
-  expiry        DateTime?
-  created_at    DateTime  @default(now())
-  updated_at    DateTime  @updatedAt
-  user          User      @relation(fields: [user_id], references: [id])
+  id           String    @id @default(uuid())
+  user_id      String
+  type         Type
+  token        String?
+  url_token    String?
+  attempts     Int       @default(0)
+  last_sent_at DateTime?
+  used         Boolean   @default(false)
+  expiry       DateTime?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  user         User      @relation(fields: [user_id], references: [id])
 }
 
 model Channel {
@@ -87,12 +87,15 @@ model ChannelNotification {
 model Video {
   id                  String                @id @default(uuid())
   title               String
-  video_url           String
-  thumbnail_url       String
-  duration            Int?
+  description         String
   visibility          Visibility            @default(public)
+  path                String
+  thumbnail           String
+  duration            Int?
+  size                Int
   owner_id            String
   channel_id          String
+  status              String
   deleted             Boolean               @default(false)
   created_at          DateTime              @default(now())
   updated_at          DateTime              @updatedAt

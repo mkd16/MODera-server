@@ -4,7 +4,7 @@ import { logger } from "./utils/logger.js"
 import cookieParser from "cookie-parser"
 import morgan from "morgan"
 import helmet from "helmet"
-import cors from "cors"
+import cors from "cors"     // Cross Origin Resource Sharing
 
 const app = express()
 
@@ -48,9 +48,11 @@ app.get('/api/v1/health', (req, res) => {
 })
 
 import { authRouter } from "./routes/authRoutes.js"
+import { uploadRouter } from "./routes/uploadRoutes.js"
 // import { userRouter } from "./routes/userRoutes.js"
 
 app.use("/api/v1/auth/", authRouter)
+app.use("/api/v1/upload/", uploadRouter)
 // app.use("/api/v1/users/", userRouter)
 // this middleware is mounting of userRoutes based on endpoint prefix
 // ------------------------------------------------------------------------------------------

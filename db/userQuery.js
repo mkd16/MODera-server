@@ -31,6 +31,16 @@ export const getUserByEmail = async (email) => {
     })
 }
 
+export const getUserByUsername = async (username) => {
+    return prisma.user.findFirst({
+        where: {
+            deleted: false,
+            username
+        },
+        select: { ...defaultSelect, password: true }
+    })
+}
+
 export const createUser = async ({ name, username, email, password }) => {
     return prisma.user.create({
         data: {
