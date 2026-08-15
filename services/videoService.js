@@ -1,6 +1,7 @@
 import { MSG_ERROR } from "../constants.js"
 import { saveVideoQuery } from "../db/uploadQuery.js"
 import { ApiError } from "../utils/ApiError.js"
+import { logger } from "../utils/logger.js"
 
 export const saveVideoService = async (payload) => {
     if (payload && payload.path) {
@@ -13,6 +14,25 @@ export const saveVideoService = async (payload) => {
     } else {
         throw new ApiError(MSG_ERROR.FILE_SAVE, 400)
     }
+}
+
+export const initiateVideoUpload = async (payload) => {
+    await validateVideoMetaData(payload?.metadata)
+    let { title, description, visibility } = payload?.metadata
+    let { size } = payload?.metadata?.fileData
+    let userId = payload?.user.id;
+    let path = payload?.key;
+
+    let video;
+    try {
+        video = await saveVideoQuery({
+            title, description, visibility, path, size, userId, status: "INITIATED"
+        })
+    } catch (error) {
+        logger.error(error)
+        throw new ApiError(MSG_ERROR.SERVER, 500)
+    }
+    return video.id;
 }
 
 const validateVideoMetaData = async (payload) => {

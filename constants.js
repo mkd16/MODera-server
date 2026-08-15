@@ -48,8 +48,10 @@ export const MSG_SUCCESS = {
     REFRESH_ACCESS_TOKEN: 'Access granted successfully.',
     USER_VERIFIED: 'User verified successfully.',
     OTP_SENT: 'OTP sent successfully.',
-    VIDEO_UPLOADED: 'Video uploaded successfully.'
+    VIDEO_UPLOADED: 'Video uploaded successfully.',
+    SUCCESS: 'Success!'
 }
 
 export const MAX_VIDEO_SIZE = 500 * 1024 * 1024
-export const ALLOWED_VIDEO_MIME_TYPES = ['video/mp4', 'video/webm']
+export const ALLOWED_VIDEO_MIME_TYPES = [ 'video/mp4', 'video/webm' ]
+export const VIDEO_MIME_MAP = { 'video/mp4': 'mp4', 'video/webm': 'webm' };

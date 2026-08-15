@@ -35,6 +35,9 @@ export const checkTokenCooldown = async (userId, type) => {
             type,
             used: false
         },
+        orderBy: {
+            created_at: 'desc'
+        },
         select: {
             id: true,
             last_sent_at: true

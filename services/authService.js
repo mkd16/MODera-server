@@ -23,10 +23,10 @@ export const refreshTokensService = async (token) => {
         throw new ApiError(`${MSG_ERROR.UNAUTHORIZED}`, 401);
     }
 
-    const accessToken = generateAccessToken(user)
-    let returnData = { user, accessToken }
+    const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user)
+    await updateAuthTokens(token, decodedToken.id, 'refresh_token')
 
-    return { ...returnData, refreshToken: token }
+    return { user, accessToken, refreshToken }
 }
 
 export const registerUserService = async (payload) => {
@@ -40,7 +40,15 @@ export const registerUserService = async (payload) => {
         throw new ApiError(`${MSG_ERROR.USER_ALREADY_EXISTS}`, 400)
     }
 
-    const user = await createUser({ name, username, email, password })
+    let user;
+    try {
+        user = await createUser({ name, username, email, password })
+    } catch (error) {
+        if (error?.code === 'P2002') {
+            throw new ApiError(`${MSG_ERROR.USER_ALREADY_EXISTS}`, 400)
+        }
+        throw error
+    }
 
     if (!user) {
         throw new ApiError(`${MSG_ERROR.SERVER}`)

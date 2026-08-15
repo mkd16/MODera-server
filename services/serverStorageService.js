@@ -4,6 +4,7 @@
 // 3. delete the file from tmp folder if everthing is fine
 // 4. proper response for further processing
 
+import fs from "fs"
 import { APP_PATH, MSG_ERROR } from "../constants.js"
 import { ApiError } from "../utils/ApiError.js"
 import { validateFile } from "./commonService.js"

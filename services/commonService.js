@@ -3,6 +3,14 @@ import { ALLOWED_VIDEO_MIME_TYPES, MAX_VIDEO_SIZE, MSG_ERROR } from "../constant
 import { ApiError } from "../utils/ApiError.js"
 
 export const validateFile = async (file) => {
+    await fileMetadataValidation(file)
+
+    if (!fs.existsSync(file.path)) {
+        throw new ApiError(MSG_ERROR.SERVER, 400)
+    }
+}
+
+export const fileMetadataValidation = async (file) => {
     // file size validation
     if (file.size > MAX_VIDEO_SIZE) {
         throw new ApiError(MSG_ERROR.FILE_SIZE, 400)
@@ -10,9 +18,5 @@ export const validateFile = async (file) => {
     // mime type validation
     if (!ALLOWED_VIDEO_MIME_TYPES.includes(file.mimetype)) {
         throw new ApiError(MSG_ERROR.VIDEO_MIME, 400)
-    }
-    // file existence validation
-    if (!fs.existsSync(file.path)) {
-        throw new ApiError(MSG_ERROR.SERVER, 400)
     }
 }

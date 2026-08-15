@@ -1,6 +1,31 @@
 import { prisma } from "./database.js";
 
-export const saveVideoQuery = async ({ title, description, visibility, path, size, userId }) => {
+export const getVideoQuery = async(videoId) => {
+    return prisma.video.findFirst({
+        where: {
+            id: videoId,
+            deleted: false
+        },
+        select: {
+            id: true,
+            path: true,
+            owner_id: true
+        }
+    })
+}
+
+export const updateVideoQuery = async (videoId, status) => {
+    return prisma.video.update({
+        where: {
+            id: videoId
+        },
+        data: {
+            status
+        }
+    })
+}
+
+export const saveVideoQuery = async ({ title, description, visibility, path, size, userId, status="UPLOADED" }) => {
     return prisma.video.create({
         data: {
             title,
@@ -8,10 +33,14 @@ export const saveVideoQuery = async ({ title, description, visibility, path, siz
             path,
             visibility,
             thumbnail: 'skip',
-            channel_id: "1",
             size,
-            owner_id: userId,
-            status: 'UPLOADED'
+            status,
+            channel: {
+                connect: { id: "1" } // or whatever your Channel unique identifier is
+            },
+            owner: {
+                connect: { id: userId }
+            }
         }
     })
 }
