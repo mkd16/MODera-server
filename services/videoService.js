@@ -1,5 +1,5 @@
 import { MSG_ERROR } from "../constants.js"
-import { saveVideoQuery } from "../db/uploadQuery.js"
+import { getVideosQuery, saveVideoQuery } from "../db/uploadQuery.js"
 import { ApiError } from "../utils/ApiError.js"
 import { logger } from "../utils/logger.js"
 
@@ -33,6 +33,16 @@ export const initiateVideoUpload = async (payload) => {
         throw new ApiError(MSG_ERROR.SERVER, 500)
     }
     return video.id;
+}
+
+export const getVideos = async () => {
+    try {
+        const videos = await getVideosQuery()
+        return videos
+    } catch (error) {
+        logger.error(error)
+        throw new ApiError(MSG_ERROR.SERVER, 500)
+    }
 }
 
 const validateVideoMetaData = async (payload) => {
