@@ -33,6 +33,7 @@ export const MSG_ERROR = {
     EMAIL_FAILED: 'Something went wrong while sending email.',
     INVALID_OR_EXPIRED_TOKEN: 'Invalid or expired OTP.',
     FAILED_TO_SEND_OTP: 'Failed to send OTP. Please try again.',
+    PENDING_UPLOAD: 'Upload is not yet completed.'
 }
 
 export const MSG_SUCCESS = {

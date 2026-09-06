@@ -29,7 +29,7 @@ class ApiResponse {
             res.clearCookie(name);
         }
 
-        logger.info(`[RESPONSE] ${this.statusCode} :: ${req.method} :: ${req.url} :: ${this.message}`)
+        logger.info(`[RESPONSE] ${this.statusCode} :: ${req.method} :: ${req.url} :: ${this?.message}`)
         res.status(this.statusCode).json({
             success: true,
             message: this.message,
