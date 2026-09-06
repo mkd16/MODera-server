@@ -89,13 +89,13 @@ model Video {
   title               String
   description         String
   visibility          Visibility            @default(public)
-  path                String
-  thumbnail           String
+  key                 String?
+  thumbnail           String?
   duration            Int?
-  size                Int
+  file_size           Int?
   owner_id            String
-  channel_id          String
-  status              String
+  channel_id          String                // initiated, UPLOADED, FAILED
+  status              VideoStatus           @default(initiated)
   deleted             Boolean               @default(false)
   created_at          DateTime              @default(now())
   updated_at          DateTime              @updatedAt
@@ -104,6 +104,19 @@ model Video {
   owner               User                  @relation(fields: [owner_id], references: [id])
   videoComment        VideoComment[]
   videoReaction       VideoReaction[]
+  uploadSessions      UploadSession[]
+}
+
+model UploadSession {
+  id          String        @id @default(uuid())
+  video_id    String
+  upload_id   String
+  part_size   Int
+  total_parts Int
+  status      SessionStatus @default(initiated) 
+  created_at  DateTime      @default(now())
+  updated_at  DateTime      @updatedAt
+  video       Video         @relation(fields: [video_id], references: [id])
 }
 
 model VideoComment {
@@ -147,4 +160,15 @@ enum Visibility {
 enum Reaction {
   Like
   Dislike
+}
+
+enum VideoStatus {
+  initiated
+  uploaded
+  failed
+}
+
+enum SessionStatus {
+  initiated
+  uploaded
 }

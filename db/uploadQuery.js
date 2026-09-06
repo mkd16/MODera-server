@@ -1,15 +1,20 @@
 import { prisma } from "./database.js";
 
-export const getVideoQuery = async (videoId) => {
+export const getVideoQuery = async (videoId, status = null, userId = null) => {
+    let whereCond = {
+        id: videoId,
+        owner_id: userId,
+        deleted: false
+    }
+    if (status) {
+        whereCond.status = status
+    }
     return prisma.video.findFirst({
-        where: {
-            id: videoId,
-            deleted: false
-        },
+        where: whereCond,
         select: {
             id: true,
-            path: true,
-            owner_id: true
+            owner_id: true,
+            key: true
         }
     })
 }
@@ -48,10 +53,26 @@ export const getVideosQuery = async () => {
     })
 }
 
-export const updateVideoQuery = async (videoId, status) => {
+export const getSessionQuery = async (sessionId, status = null, userId = null, videoId = null) => {
+    let whereCond = {
+        id: sessionId,
+        video_id: videoId,
+        video : {
+            owner_id: userId
+        }
+    }
+    if (status) {
+        whereCond.status = status
+    }
+    return prisma.uploadSession.findFirst({
+        where: whereCond
+    })
+}
+
+export const updateVideoQuery = async ({ id, status }) => {
     return prisma.video.update({
         where: {
-            id: videoId
+            id
         },
         data: {
             status
@@ -59,15 +80,15 @@ export const updateVideoQuery = async (videoId, status) => {
     })
 }
 
-export const saveVideoQuery = async ({ title, description, visibility, path, size, userId, status = "UPLOADED" }) => {
+export const saveVideoQuery = async ({ title, description, visibility, path, size, userId, status = "uploaded" }) => {
     return prisma.video.create({
         data: {
             title,
             description,
-            path,
+            key: path,
             visibility,
             thumbnail: 'skip',
-            size,
+            file_size: size,
             status,
             channel: {
                 connect: { id: "1" } // or whatever your Channel unique identifier is
@@ -75,6 +96,31 @@ export const saveVideoQuery = async ({ title, description, visibility, path, siz
             owner: {
                 connect: { id: userId }
             }
+        }
+    })
+}
+
+export const saveUploadSessionQuery = async ({ video_id, upload_id, part_size, status, total_parts }) => {
+    return prisma.uploadSession.create({
+        data: {
+            upload_id,
+            part_size,
+            total_parts,
+            status,
+            video: {
+                connect: { id: video_id }
+            }
+        }
+    })
+}
+
+export const updateUploadSessionQuery = async ({ id, status }) => {
+    return prisma.uploadSession.update({
+        where: {
+            id
+        },
+        data: {
+            status
         }
     })
 }
