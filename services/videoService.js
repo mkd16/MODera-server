@@ -36,6 +36,16 @@ export const initiateVideoUploadService = async (payload) => {
     return video.id;
 }
 
+export const getVideos = async () => {
+    try {
+        const videos = await getVideosQuery()
+        return videos
+    } catch (error) {
+        logger.error(error)
+        throw new ApiError(MSG_ERROR.SERVER, 500)
+    }
+}
+
 const validateVideoMetaData = async (payload) => {
     let { title, description, visibility } = payload
 

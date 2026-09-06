@@ -19,6 +19,40 @@ export const getVideoQuery = async (videoId, status = null, userId = null) => {
     })
 }
 
+export const getVideosQuery = async () => {
+    return prisma.video.findMany({
+        where: {
+            deleted: false,
+            status: "UPLOADED"
+        },
+        select: {
+            id: true,
+            title: true,
+            description: true,
+            visibility: true,
+            thumbnail: true,
+            size: true,
+            status: true,
+            channel: {
+                select: {
+                    id: true,
+                    name: true
+                }
+            },
+            owner: {
+                select: {
+                    id: true,
+                    username: true
+                }
+            },
+            created_at: true
+        },
+        orderBy: {
+            title: "asc"
+        }
+    })
+}
+
 export const getSessionQuery = async (sessionId, status = null, userId = null, videoId = null) => {
     let whereCond = {
         id: sessionId,

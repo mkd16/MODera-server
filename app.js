@@ -49,10 +49,11 @@ app.get('/api/v1/health', (req, res) => {
 
 import { authRouter } from "./routes/authRoutes.js"
 import { uploadRouter } from "./routes/uploadRoutes.js"
-// import { userRouter } from "./routes/userRoutes.js"
+import { videoRouter } from "./routes/videoRoutes.js"
 
 app.use("/api/v1/auth/", authRouter)
 app.use("/api/v1/upload/", uploadRouter)
+app.use("/api/v1/videos", videoRouter)
 // app.use("/api/v1/users/", userRouter)
 // this middleware is mounting of userRoutes based on endpoint prefix
 // ------------------------------------------------------------------------------------------
