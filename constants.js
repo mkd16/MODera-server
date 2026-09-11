@@ -33,7 +33,8 @@ export const MSG_ERROR = {
     EMAIL_FAILED: 'Something went wrong while sending email.',
     INVALID_OR_EXPIRED_TOKEN: 'Invalid or expired OTP.',
     FAILED_TO_SEND_OTP: 'Failed to send OTP. Please try again.',
-    PENDING_UPLOAD: 'Upload is not yet completed.'
+    PENDING_UPLOAD: 'Upload is not yet completed.',
+    NOT_FOUND: 'Video not found.'
 }
 
 export const MSG_SUCCESS = {
@@ -56,3 +57,7 @@ export const MSG_SUCCESS = {
 export const MAX_VIDEO_SIZE = 500 * 1024 * 1024
 export const ALLOWED_VIDEO_MIME_TYPES = [ 'video/mp4', 'video/webm' ]
 export const VIDEO_MIME_MAP = { 'video/mp4': 'mp4', 'video/webm': 'webm' };
+
+export const MAX_THUMBNAIL_SIZE = 5 * 1024 * 1024
+export const ALLOWED_THUMBNAIL_MIME_TYPES = [ 'image/jpeg', 'image/jpg', 'image/png', 'image/webp' ]
+export const THUMBNAIL_MIME_MAP = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };

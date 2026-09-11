@@ -1,5 +1,5 @@
 import fs from "fs"
-import { ALLOWED_VIDEO_MIME_TYPES, MAX_VIDEO_SIZE, MSG_ERROR } from "../constants.js"
+import { ALLOWED_THUMBNAIL_MIME_TYPES, ALLOWED_VIDEO_MIME_TYPES, MAX_THUMBNAIL_SIZE, MAX_VIDEO_SIZE, MSG_ERROR } from "../constants.js"
 import { ApiError } from "../utils/ApiError.js"
 
 export const validateFile = async (file) => {
@@ -19,6 +19,20 @@ export const fileMetadataValidation = async (file) => {
     if (!ALLOWED_VIDEO_MIME_TYPES.includes(file.mimetype)) {
         throw new ApiError(MSG_ERROR.VIDEO_MIME, 400)
     }
+}
+
+// Unlike fileMetadataValidation, this never throws — a bad thumbnail
+// should not block the video upload. Caller decides what to do with
+export const validateThumbnailMetadata = (thumbnail) => {
+    if (!thumbnail) return null
+
+    if (thumbnail.size > MAX_THUMBNAIL_SIZE) {
+        return MSG_ERROR.FILE_SIZE
+    }
+    if (!ALLOWED_THUMBNAIL_MIME_TYPES.includes(thumbnail.mimetype)) {
+        return MSG_ERROR.IMAGE_TYPE
+    }
+    return null
 }
 
 export const getPartSize = (fileSizeinMB) => {

@@ -1,8 +1,10 @@
 import { MSG_ERROR } from "../constants.js"
-import { getSessionQuery, getVideoQuery, saveUploadSessionQuery, saveVideoQuery, updateUploadSessionQuery, updateVideoQuery } from "../db/uploadQuery.js"
+import { getSessionQuery, getVideoQuery, getVideosQuery, saveUploadSessionQuery, saveVideoQuery, updateUploadSessionQuery, updateVideoQuery } from "../db/uploadQuery.js"
+import { getPlayableVideoQuery } from "../db/videoQuery.js"
 import { ApiError } from "../utils/ApiError.js"
 import { logger } from "../utils/logger.js"
-import { getPartSize, getTotalParts } from "./commonService.js"
+import { getPartSize, getTotalParts, validateThumbnailMetadata } from "./commonService.js"
+import { createThumbnailKey, getPresignedURL } from "./s3StorageService.js"
 
 export const saveVideoService = async (payload) => {
     if (payload && payload.path) {
@@ -39,11 +41,39 @@ export const initiateVideoUploadService = async (payload) => {
 export const getVideos = async () => {
     try {
         const videos = await getVideosQuery()
+        for (const video of videos) {
+            const config = {
+                Bucket: process.env.S3_BUCKET_NAME,
+                Key: video.thumbnail,
+            }
+            video.thumbnail = await getPresignedURL(config)
+        }
         return videos
     } catch (error) {
         logger.error(error)
         throw new ApiError(MSG_ERROR.SERVER, 500)
     }
+}
+
+export const getVideoForPlayback = async (videoId) => {
+    if (!videoId) {
+        throw new ApiError(MSG_ERROR.MISSING_FIELDS, 400)
+    }
+
+    const video = await getPlayableVideoQuery(videoId)
+    if (!video || !video.key) {
+        throw new ApiError(MSG_ERROR.NOT_FOUND, 404)
+    }
+
+    const bucket = process.env.S3_BUCKET_NAME
+    const playbackUrl = await getPresignedURL({ Bucket: bucket, Key: video.key })
+    const thumbnailUrl = video.thumbnail
+        ? await getPresignedURL({ Bucket: bucket, Key: video.thumbnail })
+        : null
+
+    // Raw S3 keys expose the bucket layout, so drop them before responding.
+    const { key, thumbnail, ...rest } = video
+    return { ...rest, playbackUrl, thumbnailUrl }
 }
 
 const validateVideoMetaData = async (payload) => {
@@ -63,7 +93,7 @@ const validateVideoMetaData = async (payload) => {
 export const multipartVideoUploadService = async (payload) => {
     await validateVideoMetaData(payload?.metadata)
 
-    let { title, description, visibility } = payload?.metadata
+    let { title, description, visibility, thumbnailData } = payload?.metadata
     let { size } = payload?.metadata?.fileData
     let userId = payload?.user.id
     let path = payload?.key
@@ -73,9 +103,18 @@ export const multipartVideoUploadService = async (payload) => {
     let totalParts = getTotalParts(payload.metadata.fileData.size / 1024 / 1024, partSize)
     let sessionData = [];
 
+    let thumbnailKey = null
+    let thumbnailError = null
+    if (thumbnailData) {
+        thumbnailError = validateThumbnailMetadata(thumbnailData)
+    }
+    if (thumbnailData && !thumbnailError) {
+        thumbnailKey = createThumbnailKey(thumbnailData, userId)
+    }
+
     try {
         const video = await saveVideoQuery({
-            title, description, visibility, path, size, userId, status: "initiated"
+            title, description, visibility, path, size, userId, status: "initiated", thumbnail: thumbnailKey
         })
         sessionData = await saveUploadSessionQuery({
             video_id: video.id,
@@ -88,7 +127,13 @@ export const multipartVideoUploadService = async (payload) => {
         logger.error(error)
         throw new ApiError(MSG_ERROR.SERVER, 500)
     }
-    return { partSize, sessionId: sessionData.id, videoId: sessionData.video_id, totalParts };
+    return {
+        partSize,
+        sessionId: sessionData.id,
+        videoId: sessionData.video_id,
+        totalParts,
+        thumbnailError
+    };
 }
 
 export const checkVideoAndSessionStatus = async (payload) => {
@@ -99,7 +144,7 @@ export const checkVideoAndSessionStatus = async (payload) => {
         if (!video || !session) {
             throw new ApiError(MSG_ERROR.SERVER, 500)
         }
-        return { key: video.key, totalParts: session.total_parts, uploadId: session.upload_id }
+        return { key: video.key, totalParts: session.total_parts, uploadId: session.upload_id, thumbnail: video.thumbnail }
     }
     throw new ApiError(MSG_ERROR.SERVER, 400)
 }

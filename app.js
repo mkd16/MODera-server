@@ -53,7 +53,7 @@ import { videoRouter } from "./routes/videoRoutes.js"
 
 app.use("/api/v1/auth/", authRouter)
 app.use("/api/v1/upload/", uploadRouter)
-app.use("/api/v1/videos", videoRouter)
+app.use("/api/v1/videos/", videoRouter)
 // app.use("/api/v1/users/", userRouter)
 // this middleware is mounting of userRoutes based on endpoint prefix
 // ------------------------------------------------------------------------------------------

@@ -94,7 +94,7 @@ model Video {
   duration            Int?
   file_size           Int?
   owner_id            String
-  channel_id          String                // initiated, UPLOADED, FAILED
+  channel_id          String                // initiated, uploaded, failed
   status              VideoStatus           @default(initiated)
   deleted             Boolean               @default(false)
   created_at          DateTime              @default(now())
