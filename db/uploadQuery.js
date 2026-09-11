@@ -14,7 +14,8 @@ export const getVideoQuery = async (videoId, status = null, userId = null) => {
         select: {
             id: true,
             owner_id: true,
-            key: true
+            key: true,
+            thumbnail: true
         }
     })
 }
@@ -23,7 +24,7 @@ export const getVideosQuery = async () => {
     return prisma.video.findMany({
         where: {
             deleted: false,
-            status: "UPLOADED"
+            status: "uploaded"
         },
         select: {
             id: true,
@@ -31,7 +32,7 @@ export const getVideosQuery = async () => {
             description: true,
             visibility: true,
             thumbnail: true,
-            size: true,
+            file_size: true,
             status: true,
             channel: {
                 select: {
@@ -80,14 +81,14 @@ export const updateVideoQuery = async ({ id, status }) => {
     })
 }
 
-export const saveVideoQuery = async ({ title, description, visibility, path, size, userId, status = "uploaded" }) => {
+export const saveVideoQuery = async ({ title, description, visibility, path, size, userId, status = "uploaded", thumbnail = null }) => {
     return prisma.video.create({
         data: {
             title,
             description,
             key: path,
             visibility,
-            thumbnail: 'skip',
+            thumbnail,
             file_size: size,
             status,
             channel: {

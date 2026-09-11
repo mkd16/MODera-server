@@ -4,7 +4,7 @@ import { serverUploadService } from "../services/serverStorageService.js"
 import { checkVideoAndSessionStatus, initiateVideoUploadService, multipartVideoUploadService, saveVideoService, updateVideoAndSessionStatus } from "../services/videoService.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
-import { checkVideoExistenceOnS3, completeMultipart, deleteFromS3, generateBatchUrls, initiateMultipartService, listParts, s3ClientUploadService, s3UploadService } from "../services/s3StorageService.js";
+import { checkVideoExistenceOnS3, completeMultipart, deleteFromS3, generateBatchUrls, generateThumbnailPresignedUrl, initiateMultipartService, listParts, s3ClientUploadService, s3UploadService } from "../services/s3StorageService.js";
 import { logger } from "../utils/logger.js";
 
 const uploadVideo = async (req, res) => {
@@ -92,9 +92,9 @@ const initiateMultipartUpload = async (req, res) => {
 
         videoServicePayload.uploadId = uploadId
         videoServicePayload.key = key
-        const {partSize, sessionId, videoId, totalParts} = await multipartVideoUploadService(videoServicePayload)
+        const {partSize, sessionId, videoId, totalParts, thumbnailError} = await multipartVideoUploadService(videoServicePayload)
 
-        const response = {partSize, sessionId, videoId, totalParts}
+        const response = {partSize, sessionId, videoId, totalParts, thumbnailError}
 
         return new ApiResponse(`${MSG_SUCCESS.SUCCESS}`, response, 200).send(req, res)
     }
@@ -114,20 +114,23 @@ const getPresignedUrls = async (req, res) => {
 const completeUpload = async (req, res) => {
     try {
         if (req && req.body) {
-            const {key, totalParts, uploadId} = await checkVideoAndSessionStatus({body: req.body, userId: req.verifiedUser.id, status: 'initiated'})
+            const {key, totalParts, uploadId, thumbnail} = await checkVideoAndSessionStatus({body: req.body, userId: req.verifiedUser.id, status: 'initiated'})
             const {missingPartUrls, successfulUploads} = await listParts({key, totalParts, uploadId, body: req.body})
-    
+
             if (missingPartUrls && missingPartUrls.length > 0) {
-                return new ApiResponse(`${MSG_ERROR.PENDING_UPLOAD}`, missingPartUrls, 200).send(req, res)
+                return new ApiResponse(`${MSG_ERROR.PENDING_UPLOAD}`, { status: "pending", missingPartUrls }, 200).send(req, res)
             } else {
                 let uploadedParts = successfulUploads
                 .map((item) => {return {ETag: item.ETag, PartNumber: item.PartNumber}})
                 .sort((a,b) => a.PartNumber - b.PartNumber)
-    
+
                 await completeMultipart({uploadedParts, key, uploadId})
                 await updateVideoAndSessionStatus({body: req.body, status: "uploaded"});
+
+                const presignedThumbnailURL = thumbnail ? await generateThumbnailPresignedUrl(thumbnail) : null
+
+                return new ApiResponse(`${MSG_SUCCESS.SUCCESS}`, { status: "complete", presignedThumbnailURL }, 200).send(req, res)
             }
-            return new ApiResponse(`${MSG_SUCCESS.SUCCESS}`, [], 200).send(req, res)
         }
     } catch (error) {
         const exists = await checkVideoAndSessionStatus({body: req.body, userId: req?.verifiedUser?.id, status: "uploaded"})

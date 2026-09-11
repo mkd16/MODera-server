@@ -1,13 +1,12 @@
 import fs from "fs"
-import { CompleteMultipartUploadCommand, CreateMultipartUploadCommand, DeleteObjectCommand, HeadObjectCommand, ListPartsCommand, PutObjectCommand, S3Client, UploadPartCommand } from "@aws-sdk/client-s3"
+import { CompleteMultipartUploadCommand, CreateMultipartUploadCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListPartsCommand, PutObjectCommand, S3Client, UploadPartCommand } from "@aws-sdk/client-s3"
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { ApiError } from "../utils/ApiError.js"
-import { ALLOWED_VIDEO_MIME_TYPES, MSG_ERROR, VIDEO_MIME_MAP } from "../constants.js"
+import { ALLOWED_VIDEO_MIME_TYPES, MSG_ERROR, THUMBNAIL_MIME_MAP, VIDEO_MIME_MAP } from "../constants.js"
 import { fileMetadataValidation, validateFile } from "./commonService.js"
 import path from "path"
 import { getVideoQuery, updateVideoQuery } from "../db/uploadQuery.js"
 import { logger } from "../utils/logger.js"
-import { create } from "domain"
 
 const s3Client = new S3Client({
     region: process.env.AWS_REGION,
@@ -74,6 +73,19 @@ export const s3ClientUploadService = async (payload) => {
     return { presignedURL, key }
 }
 
+export const createThumbnailKey = (thumbnail, userId) => {
+    let ext = path.extname(thumbnail.name) || "." + (THUMBNAIL_MIME_MAP[thumbnail.mimetype] ?? "jpg")
+    return "thumbnails/" + userId + "/" + Date.now() + ext
+}
+
+export const generateThumbnailPresignedUrl = async (key) => {
+    const uploadConfig = {
+        Bucket: process.env.S3_BUCKET_NAME,
+        Key: key
+    }
+    return await createPreSignedURL(uploadConfig)
+}
+
 export const checkVideoExistenceOnS3 = async (payload, userId) => {
     let video;
     try {
@@ -121,7 +133,16 @@ const checkVideoExistence = async (config) => {
 
 const createPreSignedURL = async (config) => {
     try {
-        return await getSignedUrl(s3Client, new PutObjectCommand(config), { expiresIn: process.env.AWS_SIGNED_URL_EXPIRY })
+        return await getSignedUrl(s3Client, new PutObjectCommand(config), { expiresIn: process.env.AWS_PUT_SIGNED_URL_EXPIRY })
+    } catch (error) {
+        logger.error(error)
+        throw new ApiError(MSG_ERROR.SERVER, 500)
+    }
+}
+
+export const getPresignedURL = async (config) => {
+    try {
+        return await getSignedUrl(s3Client, new GetObjectCommand(config), { expiresIn: process.env.AWS_GET_SIGNED_URL_EXPIRY })
     } catch (error) {
         logger.error(error)
         throw new ApiError(MSG_ERROR.SERVER, 500)
